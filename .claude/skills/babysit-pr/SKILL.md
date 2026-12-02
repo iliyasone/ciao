@@ -1,6 +1,6 @@
 ---
 name: babysit-pr
-description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.2 Sol, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally, push, and repeat until a round needs no fix. Use when asked to babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
+description: Drive a PR to a clean review. Each round a fresh T3 Code reviewer (GPT-6.1 Sol, Opus as fallback) hunts bugs in the whole diff against the PR's pinned scope; you defend your code, fix the real findings minimally, push, and repeat until a round needs no fix. Use when asked to babysit a PR, "review and fix until clean", or run a review-fix loop on the current branch.
 ---
 
 # Babysit PR
@@ -23,6 +23,16 @@ instead of conceding to whatever a reviewer says.
   (`gh pr view --json number,title,body,baseRefName,headRefName,url,mergeable`);
   its `baseRefName` is the base. With no PR, review the current branch against
   the base branch the repo's AGENTS.md / CLAUDE.md names.
+- **One piece of work is one target, however many PRs carry it.** A change
+  split across repos (a backend PR and the frontend PR that shows it) is
+  reviewed as a whole: one scope, one reviewer per round who gets the diff of
+  every PR and judges them together, including how the two sides fit (fields,
+  statuses and endpoints one side sends and the other reads, and what happens
+  while only one side is deployed). Never run a separate loop per PR. The
+  steps below apply to each PR of the target: every branch is checked out
+  clean, every repo runs its checks, a fix goes into the PR whose code is
+  wrong, a push to any PR means the next round reviews all of them, and every
+  PR gets the same stamp. `clientRequestId` names the first PR.
 - Check out the head branch; the working tree must be clean and up to date with
   the remote (`git pull --ff-only`).
 - The branch must merge cleanly into the base. If it conflicts, rebase or merge
@@ -49,7 +59,7 @@ Reviewers run as T3 Code delegated tasks (`delegate_task` from the `t3-code`
 MCP server), never as the agent's own native sub-agents: only T3 applies the
 model and reasoning options.
 
-**Reviewer: GPT-6.2 Sol on high reasoning.** Each round is a new call:
+**Reviewer: GPT-6.1 Sol on high reasoning.** Each round is a new call:
 
 ```json
 {
@@ -60,7 +70,7 @@ model and reasoning options.
   "clientRequestId": "babysit-pr-<repo>-<PR>-round-<N>",
   "target": {
     "providerInstanceId": "codex",
-    "model": "gpt-6.2-sol",
+    "model": "gpt-6.1-sol",
     "options": { "reasoningEffort": "high" }
   },
   "task": "<the reviewer prompt below>"
@@ -72,8 +82,9 @@ model and reasoning options.
   which model and effort actually ran; the stamp in step 5 relies on them. If
   they differ from the request, say so in the report.
 - `timeoutMs` is only how long this call waits; it doesn't stop the review.
-  `waitTimedOut: true` means the review is still running: end the turn; its
-  completion wakes the thread. Read it with `task_status` and the `taskId`.
+  `waitTimedOut: true` means the review is still running: wait for it with
+  `t3_thread_wait` inside the turn rather than posting a mid-loop message to
+  the user; read the completed review with `task_status` and the `taskId`.
 - Start the next round with a new `delegate_task` call and a new
   `clientRequestId`, never by messaging the previous reviewer's thread.
 - A large diff is fine: the model has a context window of about a million
@@ -87,7 +98,7 @@ provider or the model is missing from `orchestrator_capabilities`: the same
 call with a Claude provider instance that lists `claude-opus-5-5` (prefer the
 one this thread runs on), `"model": "claude-opus-5-5"`,
 `"options": { "effort": "high" }`. Say in the report which rounds used the
-fallback and why. Every round tries GPT-6.2 Sol first.
+fallback and why. Every round tries GPT-6.1 Sol first.
 
 This reviewer is the only one: don't also request `@codex`, CodeRabbit or other
 review bots on the PR unless the user asks.
@@ -100,15 +111,20 @@ The reviewer prompt must be self-contained:
   files in the repo for context.
   Every round reviews the whole PR, not just the latest fixes: a fix can break
   something it touches.
-- **What the PR is for:** its title and body, plus any issue they link (fetch it
-  with `gh`).
+- **What the PR is for and its business context:** its title and body, any
+  linked issue (fetch it with `gh`), and the operational invariants of the flow
+  it touches (shared accounts or balances across stacks, humans acting on the
+  same external account, external API quirks, money/limit rules).
 - **The repo's rules:** the paths of AGENTS.md / CLAUDE.md files that apply to
   the changed files.
 - **The brief:** hunt for problems inside the scope that would bite someone
   after merge, in this order:
-  1. Business bugs: money paid twice or lost, wrong amounts, wrong state or
-     status transitions, an operator or customer told something untrue, docs or
-     UI promising behaviour the code doesn't have.
+  1. Business bugs and system invariants: money paid twice, stuck, or lost;
+     wrong amounts; wrong state or status transitions; shared accounts or
+     balances modified concurrently by other stacks or humans; fallback paths
+     where fees, limits, or rules change; infinite waits with no escape hatch;
+     an operator or customer told something untrue; docs or UI promising
+     behaviour the code doesn't have.
   2. Technical bugs: races and double processing, retries that aren't
      idempotent, failure points with no handling (external API down, timeout,
      partial send), data, migration and cache mistakes, security and leaked
@@ -126,7 +142,11 @@ The reviewer prompt must be self-contained:
 - **Out of scope goes to its own list.** A problem that exists outside the
   scope (code the PR doesn't touch, a bug that was there before and the PR
   doesn't make worse, a refactor or feature idea) goes under "Out of scope",
-  one line each. It never blocks approval.
+  one line each. It never blocks approval — **except** do not silently assume
+  pre-existing lines in the same flow are intentional: if surrounding lines in
+  the flow this PR modifies have a live money-loss, stuck-funds, or deadlock
+  bug, call it out prominently at the top of "Out of scope" so the author fixes
+  it or escalates it immediately.
 - **Verdict at the end:** `APPROVE` when no `blocker` or `should` remains, else
   `REQUEST_CHANGES`. Approving with zero findings is a valid answer; say so to
   the reviewer, so it doesn't invent problems to fill the list.
@@ -195,6 +215,11 @@ faster than the problem needs, stop and tell the user rather than continuing.
 
 ## 4. Loop or stop
 
+**Report only once, after the final cycle.** Never send per-round status updates
+to the user between rounds ("round 3 found 2 issues, running round 4"); keep
+fixing and looping silently until the loop stops, unless a finding explicitly
+requires the user's product decision.
+
 Your buckets drive the loop, not the reviewer's verdict alone:
 
 - You fixed a `blocker` or `should` this round → back to step 1 with a new
@@ -241,7 +266,7 @@ Reviewed with babysit-pr: <N> rounds with <model> on <effort>. Verdict: approved
   or every open item is out of scope or waiting on the user; `no agreement
   after 10 rounds` when you went back to the user. For the last two, add
   `, open: <short list of the unfixed blocker/should items>`.
-- `<model>` is the reviewer of the last round (e.g. `GPT-6.2 Sol`,
+- `<model>` is the reviewer of the last round (e.g. `GPT-6.1 Sol`,
   `Claude Opus 5.5`); name both when rounds used different models.
 - Write `on <effort>` only when the task result's `options` confirmed it;
   otherwise drop it.
