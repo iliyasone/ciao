@@ -154,14 +154,20 @@ The reviewer prompt must be self-contained:
   each with your argument. The reviewer accepts the argument or answers it with a new one;
   repeating the finding without a new argument doesn't count.
 - **A full reviewer, with every tool the author has.** It doesn't stop at the
-  diff: it reads the surrounding code, runs the tests, reads logs, queries the
-  production database read-only, and calls live APIs with read-only requests,
-  using the repo's skills and the access described in AGENTS.md. It uses them
-  to check whether an edge case actually happens and whether a claim in the PR
-  is true. Anything it can't settle goes into a **Questions** list: a question
-  for the author, or one the author should take to the user.
-- **It changes nothing:** no file edits, commits, comments on the PR, writes to
-  databases, deploys, or messages to anyone.
+  diff: it reads the surrounding code, runs tests, spins up a disposable local
+  or test database/server if needed, exercises real requests and UI flows,
+  takes screenshots (e.g. via Playwright) to inspect visual changes, reads
+  logs, queries production databases read-only, and calls live APIs with
+  read-only requests, using the repo's skills and the access described in
+  AGENTS.md. It uses them to check whether an edge case actually happens and
+  whether a claim in the PR is true, and stops/removes any temporary server,
+  container, or scratch DB it started before finishing. Anything it can't
+  settle goes into a **Questions** list: a question for the author, or one the
+  author should take to the user.
+- **No persistent side effects:** do not edit repository files, commit, comment
+  on the PR, write to production databases or mutating production APIs, deploy,
+  or message anyone. Disposable test databases, local dev servers, and scratch
+  screenshots for verification are allowed and encouraged.
 
 ## 2. Judge and defend
 
