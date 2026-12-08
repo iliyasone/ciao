@@ -97,7 +97,8 @@ Claude Code, Codex) in Russian and English mixed with technical terms.
   - macOS: only Music and Spotify, by AppleScript: macOS has no public way to
     pause other apps. macOS asks once whether Ciao may control each of them: as you
     turn the option on for the ones running then, otherwise at the first dictation.
-- **T3 mode** for dictating prompts into [T3 Code](https://t3.codes), in *Settings →
+- **T3 mode** for dictating prompts into [T3 Code](https://t3.codes) (and its
+  Retivow desktop fork), in *Settings →
   T3 Code*. It is for hands-free dictations: a short press (unless *A short press
   starts hands-free mode* is off), the wake word, or a click on the pill. A hold
   works as without T3 mode: the text goes where your cursor is, with no T3 Code
