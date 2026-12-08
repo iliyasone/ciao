@@ -117,16 +117,16 @@ class UsageTest {
 
     @Test
     fun daysWhereMidnightComesTwice() {
-        // In Havana the clocks go from 01:00 back to 00:00 on 2026-11-01: the day starts at the first midnight.
+        // In Havana the clocks go from 01:00 back to 00:00 on 2025-11-02 (tzdata 2026f dropped the 2026 one): the day starts at the first midnight.
         TimeZone.setDefault(TimeZone.getTimeZone("America/Havana"))
-        val e = listOf(Usage.Entry(Instant.parse("2026-11-01T04:30:00Z").toEpochMilli(), 60_000, listOf(paid("gpt-live-transcribe", 0.017))))
-        val all = Usage.summarize(e, Usage.ALL, Instant.parse("2026-11-02T15:00:00Z").toEpochMilli())
-        assertEquals(1793505600000L, all.from)
-        assertEquals(listOf(1793505600000L, 1793595600000L), all.columns.map { it.start })
+        val e = listOf(Usage.Entry(Instant.parse("2025-11-02T04:30:00Z").toEpochMilli(), 60_000, listOf(paid("gpt-live-transcribe", 0.017))))
+        val all = Usage.summarize(e, Usage.ALL, Instant.parse("2025-11-03T15:00:00Z").toEpochMilli())
+        assertEquals(1762056000000L, all.from)
+        assertEquals(listOf(1762056000000L, 1762146000000L), all.columns.map { it.start })
         assertEquals(1, all.total.count)
-        val week = Usage.summarize(e, 7, Instant.parse("2026-11-07T15:00:00Z").toEpochMilli())
-        assertEquals(1793505600000L, week.from)
-        assertEquals(listOf(1793505600000L, 1793595600000L, 1793682000000L), week.columns.take(3).map { it.start })
+        val week = Usage.summarize(e, 7, Instant.parse("2025-11-08T15:00:00Z").toEpochMilli())
+        assertEquals(1762056000000L, week.from)
+        assertEquals(listOf(1762056000000L, 1762146000000L, 1762232400000L), week.columns.take(3).map { it.start })
         assertEquals(0.017, week.total.usd, 1e-9)
     }
 
