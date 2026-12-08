@@ -27,6 +27,8 @@ export const AI_CHATS = {
   grok: { name: "Grok", hosts: ["grok.com"], titles: ["Grok"] },
   deepseek: { name: "DeepSeek", hosts: ["chat.deepseek.com"], titles: ["DeepSeek"] },
   copilot: { name: "Copilot", hosts: ["copilot.microsoft.com", "copilot.com"], titles: ["Microsoft Copilot", "Copilot"] },
+  // A T3 Code fork served on the web; its title ends in "Retivow (Beta)" (the stage label).
+  retivow: { name: "Retivow", hosts: ["retivow.t9chat.com"], titles: ["Retivow", "Retivow (Beta)"] },
 } as const;
 
 export type AiChat = keyof typeof AI_CHATS;
