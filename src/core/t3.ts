@@ -4,13 +4,13 @@ import { appLabel } from "./apps";
 // nothing about which chat is open (its window title is always the app's name), so the text goes in
 // by pasting into the T3 Code window in front, and only there.
 
-/** The T3 Code app, by its process ("T3 Code (Nightly)" on Windows and macOS, "t3code" on Linux), or its web app in a browser tab. */
+/** The T3 Code app (or its Retivow fork), by its process ("T3 Code (Nightly)", "Retivow (Nightly)" on Windows and macOS, "t3code" on Linux), or its web app in a browser tab. */
 export function isT3Code(w: { process: string; title: string }): boolean {
-  return /^t3[ -]?code\b/i.test(w.process.replace(/\.exe$/i, "")) || (appLabel(w.process) === "browser" && /^T3 Code\b/.test(w.title));
+  return /^(?:t3[ -]?code|retivow)\b/i.test(w.process.replace(/\.exe$/i, "")) || (appLabel(w.process) === "browser" && /^T3 Code\b/.test(w.title));
 }
 
-/** The T3 Code app's process, for the input helper's "activate" (a case-insensitive regex). */
-export const T3_PROCESS = "^t3[ -]?code";
+/** The T3 Code (or Retivow) app's process, for the input helper's "activate" (a case-insensitive regex). */
+export const T3_PROCESS = "^(?:t3[ -]?code|retivow)\\b";
 
 /**
  * AI chats a T3-mode dictation stays in instead of going to T3 Code: started with one in front, it works
@@ -27,8 +27,8 @@ export const AI_CHATS = {
   grok: { name: "Grok", hosts: ["grok.com"], titles: ["Grok"] },
   deepseek: { name: "DeepSeek", hosts: ["chat.deepseek.com"], titles: ["DeepSeek"] },
   copilot: { name: "Copilot", hosts: ["copilot.microsoft.com", "copilot.com"], titles: ["Microsoft Copilot", "Copilot"] },
-  // A T3 Code fork served on the web; its title ends in "Retivow (Beta)" (the stage label).
-  retivow: { name: "Retivow", hosts: ["retivow.t9chat.com"], titles: ["Retivow", "Retivow (Beta)"] },
+  // A T3 Code fork served on the web; its title ends in "Retivow (Beta)" or "Retivow (Nightly)".
+  retivow: { name: "Retivow", hosts: ["retivow.t9chat.com"], titles: ["Retivow", "Retivow (Beta)", "Retivow (Nightly)"] },
 } as const;
 
 export type AiChat = keyof typeof AI_CHATS;
