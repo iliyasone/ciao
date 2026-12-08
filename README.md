@@ -102,8 +102,8 @@ Claude Code, Codex) in Russian and English mixed with technical terms.
   starts hands-free mode* is off), the wake word, or a click on the pill. A hold
   works as without T3 mode: the text goes where your cursor is, with no T3 Code
   brought forward, no prefix and no check. So does a dictation started in an AI
-  chat: ChatGPT, Claude, Gemini (and Google AI Studio), Perplexity, Grok, DeepSeek
-  or Microsoft Copilot open in the browser in front, or the ChatGPT or Claude
+  chat: ChatGPT, Claude, Gemini (and Google AI Studio), Perplexity, Grok, DeepSeek,
+  Microsoft Copilot or Retivow open in the browser in front, or the ChatGPT or Claude
   desktop app. It stays there (T3 Code isn't brought forward, no prefix, no
   Enter) and the card shows that chat's icon instead of T3 Code's. Ciao knows the
   chat by the page's address, read through accessibility from the page that has
